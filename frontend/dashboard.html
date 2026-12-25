@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="" />
+    <title>EasyExpense | Dashboard</title>
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=9" />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="dashboard-page">
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="dashboard.php" aria-label="EasyExpense home">
+          <span class="brand-mark"><i class="fas fa-wallet"></i></span>
+          <span>Easy<span>Expense</span></span>
+        </a>
+        <div class="topbar-actions">
+          <span class="date-pill"><i class="far fa-calendar"></i><span id="date-display"></span></span>
+          <button id="open-settings" class="logout-button" type="button">
+            <i class="fas fa-gear"></i>
+            <span>Settings</span>
+          </button>
+          <a class="logout-button" href="logout.php">
+            <i class="fas fa-arrow-right-from-bracket"></i>
+            <span>Log out</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="dashboard-main">
+        <section class="welcome-panel">
+          <div class="welcome-copy">
+            <span class="eyebrow">YOUR MONEY, IN CLEAR VIEW</span>
+            <h1>Welcome back, Rudro.</h1>
+            <p id="scope-description">
+              Your personal spending, organized in one calm place.
+            </p>
+          </div>
+          <div class="scope-switch" role="tablist" aria-label="Expense section">
+            <button
+              class="scope-tab is-active"
+              id="self-tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-scope="self"
+            >
+              <i class="far fa-user"></i><span>My space</span>
+            </button>
+            <button
+              class="scope-tab"
+              id="family-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-scope="family"
+            >
+              <i class="fas fa-users"></i><span>Family</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="family-workspace" class="family-workspace" hidden>
+          <div class="family-toolbar">
+            <div class="family-heading">
+              <span class="family-icon"><i class="fas fa-users"></i></span>
+              <div>
+                <h2>Family space</h2>
+                <p id="family-space-caption">Share spending with the people you choose.</p>
+              </div>
+            </div>
+            <div class="family-actions">
+              <label class="visually-hidden" for="family-picker">Choose a family</label>
+              <select id="family-picker" class="control-input"></select>
+              <button id="manage-family" class="button button-secondary" type="button">
+                <i class="fas fa-sliders"></i><span>Manage</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="family-empty" class="family-empty" hidden>
+            <span class="empty-family-icon"><i class="fas fa-house-user"></i></span>
+            <div>
+              <h3>Your family space starts here</h3>
+              <p>Create a space and share its invite code, or join one with a code from a family member.</p>
+            </div>
+          </div>
+
+          <section id="family-panel" class="family-panel" hidden>
+            <div class="family-panel-heading">
+              <div>
+                <span class="eyebrow">FAMILY SETTINGS</span>
+                <h3>Create or join a space</h3>
+              </div>
+              <button id="close-family-panel" class="icon-button" type="button" aria-label="Close family settings">
+                <i class="fas fa-xmark"></i>
+              </button>
+            </div>
+            <div class="family-forms">
+              <form id="create-family-form" class="family-form">
+                <label for="family-name">Create a family space</label>
+                <p>Start a shared space and invite people with a code.</p>
+                <div class="inline-form">
+                  <input id="family-name" class="control-input" type="text" maxlength="100" placeholder="e.g. The Parkers" required />
+                  <button class="button button-primary" type="submit">Create</button>
+                </div>
+              </form>
+              <form id="join-family-form" class="family-form">
+                <label for="invite-code">Join with an invite code</label>
+                <p>Ask a family member for their 12-character code.</p>
+                <div class="inline-form">
+                  <input id="invite-code" class="control-input code-input" type="text" minlength="12" maxlength="12" placeholder="12-character code" required />
+                  <button class="button button-secondary" type="submit">Join</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section id="family-details" class="family-details" hidden>
+            <div class="family-detail-main">
+              <div class="invite-card">
+                <span class="eyebrow">YOUR FAMILY INVITE CODE</span>
+                <div class="invite-code-row">
+                  <code id="family-invite-code"></code>
+                  <button id="copy-invite-code" class="icon-button" type="button" aria-label="Copy invite code">
+                    <i class="far fa-copy"></i>
+                  </button>
+                </div>
+                <p>Share this code with people you trust.</p>
+                <button id="rotate-invite-code" class="text-button" type="button" hidden>
+                  Replace invite code
+                </button>
+              </div>
+              <div class="member-card">
+                <div class="member-card-heading">
+                  <h3>Members</h3>
+                  <span id="member-count" class="count-pill"></span>
+                </div>
+                <ul id="family-members" class="member-list"></ul>
+                <button id="leave-family" class="text-button" type="button" hidden>
+                  Leave this family
+                </button>
+                <button id="delete-family" class="text-button" type="button" hidden>
+                  Delete family space
+                </button>
+                <p id="owner-note" class="helper-note" hidden>
+                  Deleting the space also permanently deletes its shared expenses.
+                </p>
+              </div>
+            </div>
+          </section>
+          <article id="settlement-card" class="settlement-card" hidden>
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">FAMILY BILLS</span>
+                <h2>Settlement tracker</h2>
+              </div>
+              <span class="section-icon"><i class="fas fa-handshake"></i></span>
+            </div>
+            <p class="feature-intro">Outstanding shares from split family expenses.</p>
+            <div id="settlement-list" class="settlement-list"></div>
+          </article>
+        </section>
+
+        <section class="stats-grid" aria-label="Expense summary">
+          <article class="stat-card stat-card-total">
+            <div class="stat-topline">
+              <span class="stat-label">Total spending</span>
+              <span class="stat-icon"><i class="fas fa-arrow-trend-down"></i></span>
+            </div>
+            <strong id="total-expense" class="stat-value">$0.00</strong>
+            <span class="stat-footnote">Across this space</span>
+          </article>
+          <article class="stat-card">
+            <div class="stat-topline">
+              <span class="stat-label">This month</span>
+              <label class="visually-hidden" for="month-picker">Choose month</label>
+              <input id="month-picker" class="month-picker" type="month" />
+            </div>
+            <strong id="monthly-total" class="stat-value">$0.00</strong>
+            <span class="stat-footnote">Selected month’s spending</span>
+          </article>
+          <article class="stat-card stat-card-count">
+            <div class="stat-topline">
+              <span class="stat-label">Entries</span>
+              <span class="stat-icon stat-icon-lilac"><i class="fas fa-receipt"></i></span>
+            </div>
+            <strong id="transaction-count" class="stat-value">0</strong>
+            <span class="stat-footnote">Recorded in this space</span>
+          </article>
+        </section>
+
+        <section id="alert-card" class="surface-card alert-card" hidden aria-live="polite">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">A HELPFUL HEADS-UP</span>
+              <h2>Reminders</h2>
+            </div>
+            <span class="section-icon"><i class="far fa-bell"></i></span>
+          </div>
+          <div id="alert-list" class="alert-list"></div>
+        </section>
+
+        <section class="dashboard-grid">
+          <div class="primary-column">
+            <article id="expense-card" class="surface-card expense-card">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">STAY ON TOP OF IT</span>
+                  <h2>Add an expense</h2>
+                </div>
+                <span class="section-icon"><i class="fas fa-plus"></i></span>
+              </div>
+              <form id="transaction-form" class="expense-form">
+                <div class="field-group">
+                  <label for="text">What was it for?</label>
+                  <input id="text" type="text" maxlength="255" placeholder="Groceries, school supplies…" required />
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="amount">Amount</label>
+                    <div class="amount-input">
+                      <span id="currency-symbol">$</span>
+                      <input id="amount" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" required />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="date-input">Date</label>
+                    <input id="date-input" type="date" required />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="category">Category</label>
+                  <select id="category">
+                    <option value="Food">Food &amp; dining</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Bills">Bills &amp; utilities</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="payment-method">Payment method</label>
+                  <select id="payment-method">
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="Bank transfer">Bank transfer</option>
+                    <option value="Mobile payment">Mobile payment</option>
+                    <option value="Other" selected>Other</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="expense-notes">Notes <span class="optional-label">Optional</span></label>
+                  <textarea id="expense-notes" maxlength="1000" rows="3" placeholder="Add details to remember later…"></textarea>
+                </div>
+                <div class="field-group">
+                  <label for="expense-receipt">Receipt image <span class="optional-label">JPG, PNG or WebP · 5 MB max</span></label>
+                  <input id="expense-receipt" type="file" accept="image/jpeg,image/png,image/webp" />
+                </div>
+                <button class="button button-primary submit-button" type="submit">
+                  <i class="fas fa-plus"></i><span>Add expense</span>
+                </button>
+              </form>
+            </article>
+
+            <article id="budget-card" class="surface-card">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">PLAN AHEAD</span>
+                  <h2>Monthly budgets</h2>
+                </div>
+                <span class="section-icon"><i class="fas fa-bullseye"></i></span>
+              </div>
+              <p class="feature-intro">Set a monthly spending limit for this space.</p>
+              <form id="budget-form" class="budget-form">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="budget-category">Category</label>
+                    <select id="budget-category">
+                      <option value="Overall">Overall</option>
+                      <option value="Food">Food &amp; dining</option>
+                      <option value="Transport">Transport</option>
+                      <option value="Shopping">Shopping</option>
+                      <option value="Entertainment">Entertainment</option>
+                      <option value="Bills">Bills &amp; utilities</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="budget-amount">Monthly limit</label>
+                    <input id="budget-amount" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" required />
+                  </div>
+                </div>
+                <button class="button button-secondary" type="submit">Save budget</button>
+              </form>
+              <div id="budget-list" class="budget-list"></div>
+            </article>
+
+            <article id="recurring-card" class="surface-card">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">NEVER MISS A REGULAR BILL</span>
+                  <h2>Recurring expenses</h2>
+                </div>
+                <span class="section-icon"><i class="fas fa-repeat"></i></span>
+              </div>
+              <p class="feature-intro">Due expenses are added once per month when you open this space.</p>
+              <form id="recurring-form" class="expense-form recurring-form">
+                <div class="field-group">
+                  <label for="recurring-text">Expense name</label>
+                  <input id="recurring-text" type="text" maxlength="255" placeholder="Rent, internet…" required />
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="recurring-amount">Amount</label>
+                    <input id="recurring-amount" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="recurring-day">Day of month</label>
+                    <input id="recurring-day" type="number" min="1" max="31" value="1" required />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="recurring-category">Category</label>
+                  <select id="recurring-category">
+                    <option value="Food">Food &amp; dining</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Bills">Bills &amp; utilities</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="recurring-payment-method">Payment method</label>
+                  <select id="recurring-payment-method">
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="Bank transfer">Bank transfer</option>
+                    <option value="Mobile payment">Mobile payment</option>
+                    <option value="Other" selected>Other</option>
+                  </select>
+                </div>
+                <button class="button button-secondary" type="submit">Add recurring expense</button>
+              </form>
+              <div id="recurring-list" class="recurring-list"></div>
+            </article>
+
+            <article id="category-card" class="surface-card">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">MAKE IT YOURS</span>
+                  <h2>Custom categories</h2>
+                </div>
+                <span class="section-icon"><i class="fas fa-tags"></i></span>
+              </div>
+              <p class="feature-intro">Categories are private to your space or shared with this family.</p>
+              <form id="category-form" class="inline-form category-form">
+                <label class="visually-hidden" for="new-category">New category name</label>
+                <input id="new-category" class="control-input" type="text" maxlength="40" placeholder="e.g. Pets or School" required />
+                <button class="button button-secondary" type="submit">Add category</button>
+              </form>
+              <div id="category-list" class="category-list"></div>
+            </article>
+
+            <article class="surface-card chart-card">
+              <div class="section-heading chart-heading">
+                <div>
+                  <span class="eyebrow">SPENDING PATTERNS</span>
+                  <h2>Where it goes</h2>
+                </div>
+                <label class="visually-hidden" for="time-filter">Chart time period</label>
+                <select id="time-filter" class="compact-select">
+                  <option value="today">Today</option>
+                  <option value="weekly">Last 7 days</option>
+                  <option value="monthly">Last 30 days</option>
+                  <option value="specific">Selected month</option>
+                  <option value="all" selected>All time</option>
+                </select>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="expenseChart"></canvas>
+                <div id="no-chart-data" class="chart-empty hidden">
+                  <span><i class="fas fa-chart-pie"></i></span>
+                  <p>No spending to show for this period.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <article class="surface-card history-card">
+            <div class="history-heading">
+              <div>
+                <span class="eyebrow">YOUR ACTIVITY</span>
+                <h2>Recent expenses</h2>
+              </div>
+              <div class="history-actions">
+                <button id="download-csv" class="text-button" type="button">Export CSV</button>
+                <button id="clear-btn" class="text-button" type="button">Clear mine</button>
+              </div>
+            </div>
+            <div class="expense-filters">
+              <label class="visually-hidden" for="expense-search">Search expenses</label>
+              <input id="expense-search" class="control-input" type="search" placeholder="Search expenses" />
+              <label class="visually-hidden" for="expense-category-filter">Filter by category</label>
+              <select id="expense-category-filter" class="control-input">
+                <option value="">All categories</option>
+                <option value="Food">Food &amp; dining</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Bills">Bills &amp; utilities</option>
+                <option value="Other">Other</option>
+              </select>
+              <label class="visually-hidden" for="expense-payment-filter">Filter by payment method</label>
+              <select id="expense-payment-filter" class="control-input">
+                <option value="">All payment methods</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Bank transfer">Bank transfer</option>
+                <option value="Mobile payment">Mobile payment</option>
+                <option value="Other">Other</option>
+              </select>
+              <label class="visually-hidden" for="expense-person-filter">Filter by person</label>
+              <select id="expense-person-filter" class="control-input">
+                <option value="">All people</option>
+              </select>
+              <label class="visually-hidden" for="expense-date-from">From date</label>
+              <input id="expense-date-from" class="control-input" type="date" />
+              <label class="visually-hidden" for="expense-date-to">To date</label>
+              <input id="expense-date-to" class="control-input" type="date" />
+            </div>
+            <div id="list" class="expense-list">
+              <div class="list-empty">
+                <span><i class="fas fa-receipt"></i></span>
+                <p>No expenses yet</p>
+                <small>New entries will appear here.</small>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="surface-card report-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">A CLEARER PICTURE</span>
+              <h2>Monthly report</h2>
+            </div>
+            <span id="monthly-comparison" class="report-comparison"></span>
+          </div>
+          <p class="feature-intro">Category breakdown for the selected month.</p>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>Category</th><th>Spent</th></tr></thead>
+              <tbody id="report-table"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="surface-card insights-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">SIX-MONTH SNAPSHOT</span>
+              <h2>Spending insights</h2>
+            </div>
+            <span class="section-icon"><i class="fas fa-chart-line"></i></span>
+          </div>
+          <div class="insight-metrics">
+            <div><span>6-month average</span><strong id="insight-average">$0.00</strong></div>
+            <div><span>Top category this month</span><strong id="insight-category">No spending yet</strong></div>
+            <div><span>Monthly change</span><strong id="insight-change">—</strong></div>
+          </div>
+          <div class="trend-chart-wrap">
+            <canvas id="spendingTrend"></canvas>
+            <p id="no-trend-data" class="chart-empty hidden">Add expenses to see your spending trend.</p>
+          </div>
+        </section>
+
+        <section id="settings-panel" class="surface-card settings-panel" hidden>
+          <div class="family-panel-heading">
+            <div>
+              <span class="eyebrow">YOUR ACCOUNT</span>
+              <h3>Settings &amp; backups</h3>
+            </div>
+            <button id="close-settings" class="icon-button" type="button" aria-label="Close settings">
+              <i class="fas fa-xmark"></i>
+            </button>
+          </div>
+          <div class="family-forms">
+            <form id="profile-form" class="family-form">
+              <label for="setting-name">Profile</label>
+              <p>Update your account details and preferred currency.</p>
+              <div class="settings-fields">
+                <input id="setting-name" class="control-input" type="text" maxlength="100" placeholder="Full name" required />
+                <input id="setting-email" class="control-input" type="email" maxlength="255" placeholder="Email address" required />
+                <select id="setting-currency" class="control-input" aria-label="Preferred currency">
+                  <option value="USD">US Dollar (USD)</option>
+                  <option value="BDT">Bangladeshi Taka (BDT)</option>
+                  <option value="EUR">Euro (EUR)</option>
+                  <option value="GBP">British Pound (GBP)</option>
+                  <option value="CAD">Canadian Dollar (CAD)</option>
+                  <option value="AUD">Australian Dollar (AUD)</option>
+                  <option value="INR">Indian Rupee (INR)</option>
+                </select>
+                <button class="button button-primary" type="submit">Save profile</button>
+              </div>
+            </form>
+            <form id="password-form" class="family-form">
+              <label for="current-password">Change password</label>
+              <p>Confirm your current password before choosing a new one.</p>
+              <div class="settings-fields">
+                <input id="current-password" class="control-input" type="password" autocomplete="current-password" placeholder="Current password" required />
+                <input id="new-password" class="control-input" type="password" autocomplete="new-password" minlength="8" placeholder="New password (8+ characters)" required />
+                <button class="button button-secondary" type="submit">Update password</button>
+              </div>
+            </form>
+          </div>
+          <div class="backup-panel">
+            <div>
+              <strong>Personal data backup</strong>
+              <p>Backups include personal expenses, notes, and categories. Shared family records and receipt images are not included.</p>
+            </div>
+            <div class="backup-actions">
+              <button id="download-backup" class="button button-secondary" type="button">Download backup</button>
+              <input id="backup-file" type="file" accept="application/json,.json" hidden />
+              <button id="restore-backup" class="button button-secondary" type="button">Restore backup</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <section id="split-panel" class="split-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="split-heading">
+      <article class="split-dialog">
+        <div class="family-panel-heading">
+          <div>
+            <span class="eyebrow">SHARED FAMILY EXPENSE</span>
+            <h3 id="split-heading">Split this bill</h3>
+          </div>
+          <button id="close-split-panel" class="icon-button" type="button" aria-label="Close bill split">
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+        <p id="split-expense-title" class="feature-intro"></p>
+        <div id="split-current-list" class="split-current-list"></div>
+        <form id="split-form" class="split-form" hidden>
+          <div class="field-group">
+            <label for="split-mode">How should the bill be split?</label>
+            <select id="split-mode">
+              <option value="equal">Equally</option>
+              <option value="custom">Custom amounts</option>
+            </select>
+          </div>
+          <div id="split-member-list" class="split-member-list"></div>
+          <p id="split-validation-message" class="helper-note"></p>
+          <button class="button button-primary" type="submit">Save split</button>
+        </form>
+      </article>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="assets/js/dashboard-features.js?v=9"></script>
+    <script src="assets/js/dashboard.js?v=9"></script>
+  </body>
+</html>
